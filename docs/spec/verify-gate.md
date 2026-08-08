@@ -49,14 +49,14 @@ goal-gate を削除したことで三重実行の理由は消えた。呼び出�
 - [x] AC-9: JSONL に壊れた行が混ざっていても判定を続ける
 - [x] AC-10: `change-gate.sh` の既存の振る舞いが共有ライブラリ化後も変わらない —
       検証: `npm test` が exit 0
-- [x] AC-11: verifier が `CRYSTAL-VERDICT: FAIL` を返したら、未達の条件 ID を添えて
+- [x] AC-11: verifier が `CRYSTAL-RESULT: FAIL` を返したら、未達の条件 ID を添えて
       差し戻す。`stop_hook_active` でも素通ししない
 - [x] AC-12: 判定は判定行 1 行だけを根拠にする。本文の散文が紛らわしくても、
       判定行が `PASS` なら通す
 - [x] AC-13: 判定行が読み取れない場合(古い verifier 定義 / `tool_result` 欠落)は
       1 度だけ差し戻し、再停止では素通しして詰ませない
-- [x] AC-14: `hooks/verify-gate.sh` が読む番兵と `agents/verifier.md` が出力させる
-      番兵が一致していることをテストが検査する
+- [x] AC-14: `hooks/verify-gate.sh` が読むマーカー行と `agents/verifier.md` が出力させる
+      マーカー行が一致していることをテストが検査する
 
 ## 制約
 

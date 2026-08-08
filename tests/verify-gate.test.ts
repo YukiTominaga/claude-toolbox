@@ -189,7 +189,7 @@ describe("verify-gate.sh", () => {
   });
 
   describe("判定が不合格なら通さない", () => {
-    const FAIL = "## 判定サマリー\n満たす: 1件 / 満たさない: 1件\n\nCRYSTAL-VERDICT: FAIL AC-2, AC-5";
+    const FAIL = "## 判定サマリー\n満たす: 1件 / 満たさない: 1件\n\nCRYSTAL-RESULT: FAIL AC-2, AC-5";
 
     it("verifier が FAIL を返したら差し戻す", () => {
       const r = runVerifyGate({
@@ -232,7 +232,7 @@ describe("verify-gate.sh", () => {
           },
           {
             agent: "crystal:verifier",
-            result: "満たさない: 1件\n\nCRYSTAL-VERDICT: FAIL AC-PASSWORD-VALIDATION",
+            result: "満たさない: 1件\n\nCRYSTAL-RESULT: FAIL AC-PASSWORD-VALIDATION",
           },
         ],
       });
@@ -249,7 +249,7 @@ describe("verify-gate.sh", () => {
           { edit: "src/auth.ts" },
           {
             agent: "crystal:verifier",
-            result: "満たさない: 0件 と書いてあるが紛らわしい文章\n\nCRYSTAL-VERDICT: PASS",
+            result: "満たさない: 0件 と書いてあるが紛らわしい文章\n\nCRYSTAL-RESULT: PASS",
           },
         ],
       });
@@ -261,12 +261,12 @@ describe("verify-gate.sh", () => {
   describe("判定行が読み取れないときは詰ませない", () => {
     // 古い verifier 定義が動いている場合に、抜けられないループを作らないこと。
     // 「最後の変更より後に検証を回した」担保は既に取れている
-    const NO_VERDICT = "## 判定サマリー\n満たす: 2件 / 満たさない: 0件";
+    const NO_RESULT_LINE = "## 判定サマリー\n満たす: 2件 / 満たさない: 0件";
 
     it("判定行が無ければ 1 度差し戻す", () => {
       const r = runVerifyGate({
         added: REPO,
-        events: [{ edit: "src/auth.ts" }, { agent: "crystal:verifier", result: NO_VERDICT }],
+        events: [{ edit: "src/auth.ts" }, { agent: "crystal:verifier", result: NO_RESULT_LINE }],
       });
 
       expect(r.exitCode).toBe(2);
@@ -277,7 +277,7 @@ describe("verify-gate.sh", () => {
     it("再停止では素通しする (詰ませない)", () => {
       const r = runVerifyGate({
         added: REPO,
-        events: [{ edit: "src/auth.ts" }, { agent: "crystal:verifier", result: NO_VERDICT }],
+        events: [{ edit: "src/auth.ts" }, { agent: "crystal:verifier", result: NO_RESULT_LINE }],
         stopHookActive: true,
       });
 
@@ -301,18 +301,18 @@ describe("verify-gate.sh", () => {
     const hook = readFileSync(resolve(ROOT, "hooks/verify-gate.sh"), "utf8");
     const agent = readFileSync(resolve(ROOT, "agents/verifier.md"), "utf8");
 
-    it("番兵の文字列が hook と verifier の定義で一致している", () => {
-      expect(hook).toContain("CRYSTAL-VERDICT:");
-      expect(agent).toContain("CRYSTAL-VERDICT: PASS");
-      expect(agent).toContain("CRYSTAL-VERDICT: FAIL");
+    it("マーカー行の文字列が hook と verifier の定義で一致している", () => {
+      expect(hook).toContain("CRYSTAL-RESULT:");
+      expect(agent).toContain("CRYSTAL-RESULT: PASS");
+      expect(agent).toContain("CRYSTAL-RESULT: FAIL");
     });
 
     it("verifier の定義が出力する判定行を、hook の正規表現が実際に拾える", () => {
-      const re = /^\s*CRYSTAL-VERDICT:\s*(PASS|FAIL)/;
+      const re = /^\s*CRYSTAL-RESULT:\s*(PASS|FAIL)/;
       const lines = agent
         .split("\n")
         .map((l) => l.trim())
-        .filter((l) => l.startsWith("CRYSTAL-VERDICT:"));
+        .filter((l) => l.startsWith("CRYSTAL-RESULT:"));
 
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines) expect(line).toMatch(re);
@@ -404,7 +404,7 @@ describe("verify-gate.sh", () => {
           { agent: "general-purpose" },
           {
             agent: "crystal:verifier",
-            result: "CRYSTAL-VERDICT: FAIL AC-1",
+            result: "CRYSTAL-RESULT: FAIL AC-1",
           },
           { agent: "Explore" },
         ],

@@ -182,8 +182,8 @@ Stop のたびにメインセッションの transcript を読み、時系列に
 完了できてしまう。そこで verifier は本文の末尾に**判定行を 1 行**返す契約になっている:
 
 ```
-CRYSTAL-VERDICT: PASS
-CRYSTAL-VERDICT: FAIL AC-2, AC-5
+CRYSTAL-RESULT: PASS
+CRYSTAL-RESULT: FAIL AC-2, AC-5
 ```
 
 ゲートは対応する `tool_result`(= verifier の戻り値)からこの 1 行だけを読む。
@@ -198,11 +198,11 @@ CRYSTAL-VERDICT: FAIL AC-2, AC-5
 - **判定行が読み取れないときだけは 1 度で諦める。** 古い crystal がインストールされて
   いると判定行が返らず、詰まらせると `plugin update` すら打てなくなる
 - 契約は hook と `agents/verifier.md` の 2 箇所にまたがるため、
-  `tests/verify-gate.test.ts` が両方を読んで番兵の一致を検査する(片側だけの変更で
+  `tests/verify-gate.test.ts` が両方を読んでマーカー行の一致を検査する(片側だけの変更で
   静かに無力化されない)
 
-なぜ番兵 1 行なのか(判定サマリーの読解・判定 JSON・AC の機械実行を採らなかった理由)は
-[ADR-0003](docs/adr/0003-verdict-sentinel-line-contract.md) にある。
+なぜマーカー行 1 行なのか(判定サマリーの読解・判定 JSON・AC の機械実行を採らなかった理由)は
+[ADR-0003](docs/adr/0003-result-marker-line-contract.md) にある。
 
 サブエージェントは**別セッションではない**。同一セッション・同一ワークツリーで動き、
 得られるのは「会話の経緯を引き継がない独立コンテキスト」という性質まで。
@@ -264,7 +264,7 @@ CRYSTAL-VERDICT: FAIL AC-2, AC-5
 |---|---|
 | [0001](docs/adr/0001-limit-harness-to-five-purposes.md) | crystal のハーネスを 5 つの目的に絞る |
 | [0002](docs/adr/0002-enforce-verifier-via-stop-hook.md) | 独立検証は verifier サブエージェントの呼び出し強制で実現する |
-| [0003](docs/adr/0003-verdict-sentinel-line-contract.md) | verifier の合否は番兵 1 行の契約で読む |
+| [0003](docs/adr/0003-result-marker-line-contract.md) | verifier の合否はマーカー行 1 行の契約で読む |
 | [0004](docs/adr/0004-block-once-then-accept-stated-reason.md) | 対の欠落は 1 度だけ差し戻し、理由の明示で通す |
 | [0005](docs/adr/0005-capture-subagent-edits-at-subagentstop.md) | サブエージェントの編集は SubagentStop の記録で捕捉する |
 | [0006](docs/adr/0006-per-gate-block-markers.md) | 差し戻しの自他は状態ファイルで区別する |

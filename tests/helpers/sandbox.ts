@@ -280,7 +280,7 @@ export type TranscriptEvent =
     };
 
 /** verifier が返す既定の本文 (合格) */
-const VERIFIER_PASS = "## 判定サマリー\n満たす: 2件 / 満たさない: 0件\n\nCRYSTAL-VERDICT: PASS";
+const VERIFIER_PASS = "## 判定サマリー\n満たす: 2件 / 満たさない: 0件\n\nCRYSTAL-RESULT: PASS";
 
 /** TranscriptEvent の列を JSONL の行に展開する */
 function buildTranscriptLines(root: string, events: TranscriptEvent[]): string[] {

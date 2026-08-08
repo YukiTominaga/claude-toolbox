@@ -130,9 +130,9 @@ stop_hook_active=$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/
 # 自由記述の要約を読み解くのではなく、この 1 行だけを見る。
 # 契約が守られているかは tests/verify-gate.test.ts が agents/verifier.md 側と突き合わせる
 # (片方だけ書き換えると、ここが黙って無力化されるのを防ぐため)。
-VERDICT_RE='^[[:space:]]*CRYSTAL-VERDICT:[[:space:]]*(PASS|FAIL)'
-verdict_line=""
-read_verdict() { # $1 = VERIFY の tool_use id。verdict_line を設定する
+RESULT_RE='^[[:space:]]*CRYSTAL-RESULT:[[:space:]]*(PASS|FAIL)'
+result_line=""
+read_result_line() { # $1 = VERIFY の tool_use id。result_line を設定する
   local result
   result=$(jq -Rr --arg id "$1" '
     fromjson? // empty
@@ -141,18 +141,18 @@ read_verdict() { # $1 = VERIFY の tool_use id。verdict_line を設定する
     | if (.content | type) == "array"
       then (.content[]? | select(.type=="text") | .text)
       else (.content // "") end' "$tp" 2>/dev/null)
-  verdict_line=$(printf '%s\n' "$result" | grep -E "$VERDICT_RE" | tail -n 1)
+  result_line=$(printf '%s\n' "$result" | grep -E "$RESULT_RE" | tail -n 1)
 }
 
 # 合否は判定行の先頭トークンだけで決める。行全体への部分一致にすると、
 # "FAIL AC-PASSWORD-VALIDATION" のように detail へ PASS を含むだけの不合格が合格扱いになる
-verdict_token() { # $1 = 判定行 → PASS / FAIL
-  printf '%s' "$1" | sed -E 's/^[[:space:]]*CRYSTAL-VERDICT:[[:space:]]*(PASS|FAIL).*$/\1/'
+result_token() { # $1 = 判定行 → PASS / FAIL
+  printf '%s' "$1" | sed -E 's/^[[:space:]]*CRYSTAL-RESULT:[[:space:]]*(PASS|FAIL).*$/\1/'
 }
 
 fail_block() { # $1 = 判定行
   local detail
-  detail=$(printf '%s' "$1" | sed -E 's/^[[:space:]]*CRYSTAL-VERDICT:[[:space:]]*FAIL[[:space:]]*//')
+  detail=$(printf '%s' "$1" | sed -E 's/^[[:space:]]*CRYSTAL-RESULT:[[:space:]]*FAIL[[:space:]]*//')
   {
     printf '独立検証が不合格です。\n'
     printf 'crystal:verifier は docs/spec/ の受け入れ条件を満たしていないと判定しました。\n'
@@ -188,10 +188,10 @@ if [ "$last" = "AGENT" ]; then
     } >&2
     exit 2
   fi
-  read_verdict "$verify_id"
-  if [ -n "$verdict_line" ] && [ "$(verdict_token "$verdict_line")" = "FAIL" ]; then
+  read_result_line "$verify_id"
+  if [ -n "$result_line" ] && [ "$(result_token "$result_line")" = "FAIL" ]; then
     # 不合格のまま後続のサブエージェントを走らせても解消にはならない
-    fail_block "$verdict_line"
+    fail_block "$result_line"
   fi
   # 検証済み (PASS または判定行なし) の後にサブエージェントが動いている。
   # そのサブエージェントが調査専門なら再検証は不要だが、どの起動がコードを変更したかは
@@ -210,19 +210,19 @@ if [ "$last" = "AGENT" ]; then
 fi
 
 # --- 最後の印が VERIFY。その判定が合格かを見る ---
-read_verdict "$verify_id"
+read_result_line "$verify_id"
 
 # --- 判定行が無い ---
 # verifier の応答が取れていない、または古い定義の verifier が動いている。
 # ここだけは stop_hook_active を尊重して 1 度で諦める。詰ませてまで守る性質のものではなく、
 # 「最後の変更より後に検証を回した」という担保は既に取れているため。
-if [ -z "$verdict_line" ]; then
+if [ -z "$result_line" ]; then
   if [ "$stop_hook_active" = "true" ]; then
     exit 0
   fi
   {
     printf 'crystal:verifier の判定行を読み取れませんでした。\n'
-    printf 'verifier は本文の末尾に "CRYSTAL-VERDICT: PASS" または "CRYSTAL-VERDICT: FAIL <未達の条件>" を\n'
+    printf 'verifier は本文の末尾に "CRYSTAL-RESULT: PASS" または "CRYSTAL-RESULT: FAIL <未達の条件>" を\n'
     printf '1 行返す契約です。返っていない場合、インストール済みの crystal が古い可能性があります\n'
     printf '(claude plugin update crystal@yuki)。\n'
     printf '\nverifier の報告を自分で確認し、受け入れ条件を満たしていない項目があれば修正すること。\n'
@@ -231,11 +231,11 @@ if [ -z "$verdict_line" ]; then
   exit 2
 fi
 
-if [ "$(verdict_token "$verdict_line")" = "PASS" ]; then
+if [ "$(result_token "$result_line")" = "PASS" ]; then
   # この検証で「未検証のサブエージェント編集」は解消された。記録を消し、
   # 以降のターンで調査エージェントを走らせただけで差し戻される状態を残さない
   [ -n "$sub_state" ] && rm -f "$sub_state" 2>/dev/null
   exit 0
 fi
 
-fail_block "$verdict_line"
+fail_block "$result_line"

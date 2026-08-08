@@ -233,3 +233,9 @@
     拒否される)、未検証の lint を CI に入れると初回から赤になるリスクがある。
     構文検査(`bash -n`)のみ入れ、shellcheck は将来の改善とした。
 - 影響範囲: `hooks/doctor.sh`(新規), `hooks/hooks.json`, `.github/workflows/test.yml`
+
+## 2026-08-08: verifier 判定行の用語とトークンを刷新する
+- 決めたこと: 「verdict」を「判定」、「番兵行」を「マーカー行」に統一し、機械契約のトークンを `CRYSTAL-VERDICT:` から `CRYSTAL-RESULT:` に変更する。ADR-0003 のファイル名も `0003-result-marker-line-contract.md` に改名
+- 理由: verdict / 番兵という語に馴染みがなく、ドキュメントの可読性を下げていた(利用者からの指摘)。トークンだけ旧名で残すと「verdict」がコードに残り続け、用語統一が中途半端になる
+- 採らなかった案: トークンは `CRYSTAL-VERDICT:` のまま残す案 — hook と verifier.md は plugin 更新で両側同時に切り替わるため互換性の問題がなく、残す利点が「diff が小さい」しかなかった。`CRYSTAL-判定:` のような日本語トークンも、grep・正規表現の扱いやすさから不採用
+- 影響範囲: hooks/verify-gate.sh, agents/verifier.md, tests/verify-gate.test.ts, tests/helpers/sandbox.ts, README.md, docs/spec/verify-gate.md, docs/spec/gate-hardening.md, docs/adr/0003(改名)
