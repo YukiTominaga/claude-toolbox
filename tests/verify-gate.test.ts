@@ -62,6 +62,26 @@ describe("verify-gate.sh", () => {
 
       expect(r.exitCode).toBe(2);
     });
+
+    it("モノレポのサブディレクトリでも commit 済み実装の変更を検出して差し戻す", () => {
+      // changed_files が --relative でプロジェクト相対に揃えた後も、
+      // cwd がプロジェクトディレクトリからずれると差分が丸ごと除外されて
+      // このゲートが黙って沈黙する。座標系の前提をここで固定する
+      const SUB = "packages/app";
+      const r = runVerifyGate({
+        projectSubdir: SUB,
+        sessionId: "sess-1",
+        baselineRecorded: true,
+        committedInSession: {
+          [`${SUB}/src/auth.ts`]: "export const login = () => true;\n",
+          [`${SUB}/docs/spec/auth.md`]: "# 仕様: auth\n",
+        },
+        events: [{ edit: `${SUB}/src/auth.ts` }],
+      });
+
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain("src/auth.ts");
+    });
   });
 
   describe("素通しすべきケース", () => {

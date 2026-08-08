@@ -242,6 +242,79 @@ describe("change-gate.sh", () => {
     }
   });
 
+  describe("モノレポのサブディレクトリで起動したセッション", () => {
+    // CLAUDE_PROJECT_DIR が git トップレベルより深いと、git diff (既定はトップレベル相対)
+    // と transcript 由来のパス (プロジェクト相対) の座標系がずれる。追跡済みファイルの
+    // 変更が session スコープの積集合から漏れてゲートが黙って沈黙し、SPEC_RE の
+    // `^docs/` アンカーも外れて docs/spec/ が TEST_RE の `specs?/` に食われていた
+    // (敵対的レビューで実証)。changed_files が --relative でプロジェクト相対に揃える。
+    const SUB = "packages/app";
+    const IMPL_SUB = { [`${SUB}/src/auth.ts`]: "export const login = () => true;\n" };
+    const TEST_SUB = { [`${SUB}/src/auth.test.ts`]: "it('works', () => {});\n" };
+    const SPEC_SUB = { [`${SUB}/docs/spec/auth.md`]: "# 仕様: auth\n" };
+
+    it("追跡済みの実装だけを変更したら差し戻す (座標系ずれで沈黙しない)", () => {
+      const r = runChangeGate({
+        projectSubdir: SUB,
+        committed: { ...IMPL_SUB, ...TEST_SUB, ...SPEC_SUB },
+        modified: { [`${SUB}/src/auth.ts`]: "export const login = () => false;\n" },
+        events: [{ edit: `${SUB}/src/auth.ts` }],
+      });
+
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain("テストコードの変更がありません");
+      expect(r.stderr).toContain("src/auth.ts");
+    });
+
+    it("実装・テスト・仕様が揃っていれば素通しする", () => {
+      const r = runChangeGate({
+        projectSubdir: SUB,
+        committed: { ...IMPL_SUB, ...TEST_SUB, ...SPEC_SUB },
+        modified: {
+          [`${SUB}/src/auth.ts`]: "changed\n",
+          [`${SUB}/src/auth.test.ts`]: "changed\n",
+          [`${SUB}/docs/spec/auth.md`]: "changed\n",
+        },
+        events: [{ edit: `${SUB}/src/auth.ts` }],
+      });
+
+      expect(r.exitCode).toBe(0);
+    });
+
+    it("サブディレクトリ配下の docs/spec/ を仕様と認識する (テスト扱いしない)", () => {
+      // トップレベル相対の packages/app/docs/spec/ は SPEC_RE に一致せず、
+      // TEST_RE の specs?/ に一致する。仕様の更新がテストの更新として数えられると
+      // 「仕様を書いた = テストも書いた」になり目的 4 のゲートが黙って死ぬ
+      const r = runChangeGate({
+        projectSubdir: SUB,
+        committed: { ...IMPL_SUB, ...TEST_SUB, ...SPEC_SUB },
+        modified: {
+          [`${SUB}/src/auth.ts`]: "changed\n",
+          [`${SUB}/docs/spec/auth.md`]: "changed\n",
+        },
+        events: [{ edit: `${SUB}/src/auth.ts` }],
+      });
+
+      expect(r.exitCode).toBe(2);
+      expect(r.stderr).toContain("テストコードの変更がありません");
+      expect(r.stderr).not.toContain("docs/spec/ の変更がありません");
+    });
+
+    it("プロジェクト外 (隣のパッケージ) の変更では発火しない", () => {
+      // ハーネスの対象はセッションを起動したプロジェクトディレクトリ配下。
+      // 隣のパッケージの汚れ (人間の書きかけ等) で差し戻すと毎ターン鳴る警報になる
+      const r = runChangeGate({
+        projectSubdir: SUB,
+        // プロジェクトディレクトリ自体は実在させる (無いと cd 失敗の素通しになり、
+        // このテストが座標系ではなくディレクトリ不在を検証してしまう)
+        committed: { ...IMPL_SUB, "packages/lib/util.ts": "export const u = 1;\n" },
+        modified: { "packages/lib/util.ts": "export const u = 2;\n" },
+      });
+
+      expect(r.exitCode).toBe(0);
+    });
+  });
+
   describe("プロジェクト単位の切り替え", () => {
     // 合わないプロジェクトで切れないゲートは、plugin ごと外されて全部が失われる
     it("CRYSTAL_TEST_GATE=off でテストの指摘だけが消える", () => {

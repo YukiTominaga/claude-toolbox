@@ -134,12 +134,20 @@ session_work_marks() { # $1 = transcript path
 # $1 にベースライン commit を渡すと、セッション中に commit された変更も含める
 # (渡さない・空なら従来どおり HEAD 比較 = fail-open)。
 # 初回コミット前は HEAD が無く `git diff HEAD` が失敗するが、未追跡分だけで判定できる。
+#
+# パスは常に「呼び出し元の cwd = プロジェクトディレクトリ」相対で返す (--relative)。
+# git diff の既定はトップレベル相対で、ls-files --others は cwd 相対のため、
+# モノレポのサブディレクトリで起動したセッションでは 2 つの座標系が 1 つのリストに
+# 混ざっていた。SPEC_RE の `^docs/` アンカーや transcript 由来のプロジェクト相対パスとの
+# 突き合わせが全て外れ、追跡済みファイルの変更で change-gate が黙って沈黙する
+# (敵対的レビューで実証)。--relative は cwd 外の変更を除外するので、ハーネスの対象は
+# プロジェクトディレクトリ配下に揃う (隣のパッケージの変更で誤検知しない)。
 changed_files() { # $1 = 比較の基点 (省略時 HEAD)
   local base="${1:-HEAD}"
   {
-    git diff --name-only "$base" 2>/dev/null
-    git diff --name-only HEAD 2>/dev/null
-    git diff --cached --name-only 2>/dev/null
+    git diff --name-only --relative "$base" 2>/dev/null
+    git diff --name-only --relative HEAD 2>/dev/null
+    git diff --cached --name-only --relative 2>/dev/null
     git ls-files --others --exclude-standard 2>/dev/null
   } | sed '/^$/d' | sort -u
 }
