@@ -196,6 +196,28 @@
     書き込みの有無は判定できない。既知の残存経路として README に明記するに留めた。
 - 影響範囲: `hooks/lib/classify.sh`, `hooks/verify-gate.sh`, README
 
+## 2026-08-08: ゲートのパスはプロジェクトディレクトリ相対に統一する
+
+- 決めたこと: `changed_files`(`hooks/lib/classify.sh`)の `git diff` に `--relative` を
+  付け、変更ファイル一覧を「cwd = プロジェクトディレクトリ」相対に統一する。
+  ハーネスの判定対象はプロジェクトディレクトリ配下に限る(cwd 外の変更は除外される)。
+- 理由: 敵対的レビューで、モノレポのサブディレクトリで起動したセッションでは
+  `git diff`(トップレベル相対)と transcript 由来のパス(プロジェクト相対)の
+  座標系がずれ、追跡済みファイルの変更で change-gate が黙って沈黙することが実証された。
+  `SPEC_RE` の `^docs/` アンカーも外れ、サブディレクトリ配下の docs/spec/ が
+  `TEST_RE` の `specs?/` に食われてテスト扱いになっていた。
+- 採らなかった案:
+  - **全パスをトップレベル相対に統一する**: transcript 側の剥がし処理・`SPEC_RE` /
+    `TEST_RE` のアンカー・verify-gate の `docs/spec` 存在判定の全てを「トップレベルから
+    プロジェクトまでの接頭辞」込みで書き直す必要があり、変更箇所が 4 ファイルに散る。
+    docs/spec/ という規約自体がプロジェクト単位の概念なので、プロジェクト相対が自然。
+  - **session_rel 側にサブディレクトリの接頭辞を足して git に合わせる**: change-gate の
+    積集合は直るが、`SPEC_RE` の誤分類とプロジェクト外の変更による誤検知が残る。
+    座標系を 1 つに揃えない限り同種のずれが再発する。
+- 影響範囲: `hooks/lib/classify.sh`(`changed_files`)、
+  `tests/change-gate.test.ts` / `tests/verify-gate.test.ts` / `tests/helpers/sandbox.ts`、
+  `docs/spec/project-relative-paths.md`
+
 ## 2026-08-08: ハーネス自身の死活は doctor.sh(SessionStart)と CI で守る
 
 - 決めたこと: (a) `doctor.sh` が SessionStart で `jq` / `git` / `node` の欠落を検出し、

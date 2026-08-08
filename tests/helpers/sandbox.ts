@@ -168,6 +168,12 @@ export interface ChangeGateCase {
   env?: Record<string, string>;
   /** git リポジトリにしない (管理外での素通しを確認する) */
   noGit?: boolean;
+  /**
+   * CLAUDE_PROJECT_DIR を git トップレベルではなくこのサブディレクトリに向ける
+   * (モノレポのサブパッケージで claude を起動したセッションの再現)。
+   * committed / modified / added のキーは従来どおりリポジトリルート相対で書く。
+   */
+  projectSubdir?: string;
 }
 
 /** change-gate.sh を使い捨ての git リポジトリで実行する */
@@ -226,12 +232,13 @@ export function runChangeGate(c: ChangeGateCase): {
       writeFileSync(transcript, lines.length ? `${lines.join("\n")}\n` : "");
     }
 
+    const projectDir = c.projectSubdir ? join(root, c.projectSubdir) : root;
     const runOnce = (stopHookActive: boolean) =>
       spawnSync("bash", [CHANGE_GATE], {
         cwd: root,
         env: {
           ...process.env,
-          CLAUDE_PROJECT_DIR: root,
+          CLAUDE_PROJECT_DIR: projectDir,
           CLAUDE_CONFIG_DIR: configDir,
           ...(c.env ?? {}),
         },
@@ -361,6 +368,8 @@ export interface VerifyGateCase {
   subagentEditsRecorded?: boolean;
   env?: Record<string, string>;
   noGit?: boolean;
+  /** CLAUDE_PROJECT_DIR を git トップレベルではなくこのサブディレクトリに向ける */
+  projectSubdir?: string;
 }
 
 /** verify-gate.sh を使い捨ての git リポジトリで実行する */
@@ -397,11 +406,12 @@ export function runVerifyGate(c: VerifyGateCase): {
       writeFileSync(transcript, lines.length ? `${lines.join("\n")}\n` : "");
     }
 
+    const projectDir = c.projectSubdir ? join(root, c.projectSubdir) : root;
     const proc = spawnSync("bash", [VERIFY_GATE], {
       cwd: root,
       env: {
         ...process.env,
-        CLAUDE_PROJECT_DIR: root,
+        CLAUDE_PROJECT_DIR: projectDir,
         CLAUDE_CONFIG_DIR: configDir,
         ...(c.env ?? {}),
       },
