@@ -34,13 +34,13 @@ tools: Read, Grep, Glob, Bash
 - すべての受け入れ条件が「満たす」のとき(「満たさない」「未検証」がどちらも 0 件):
 
   ```
-  CRYSTAL-VERDICT: PASS
+  CRYSTAL-RESULT: PASS
   ```
 
 - 「満たさない」または「未検証」が 1 件でもあるとき(未達の条件 ID を空白区切りで添える):
 
   ```
-  CRYSTAL-VERDICT: FAIL AC-2, AC-5
+  CRYSTAL-RESULT: FAIL AC-2, AC-5
   ```
 
 「未検証」を PASS に含めてはいけない。実行結果で裏が取れていない条件は、

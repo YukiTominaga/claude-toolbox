@@ -8,7 +8,7 @@
 
 敵対的レビューで、「強制」を名乗るゲートに実証可能な迂回経路が見つかった:
 
-1. **判定行の合否が部分一致**: `CRYSTAL-VERDICT: FAIL AC-PASSWORD-VALIDATION` のように
+1. **判定行の合否が部分一致**: `CRYSTAL-RESULT: FAIL AC-PASSWORD-VALIDATION` のように
    detail へ `PASS` を含むだけの不合格が合格扱いになる(`case *PASS*`)
 2. **サブエージェント委譲で verify-gate が沈黙**: メイン transcript には Task の起動しか
    現れず、サブエージェントが行った編集は EDIT 印にならない。実装を委譲するだけで
